@@ -1,0 +1,43 @@
+# Docker Compose for QuakeScribe
+# Supports both CPU and GPU deployments
+
+version: '3.8'
+
+services:
+  quakescribe:
+    build: .
+    ports:
+      - "7860:7860"
+    volumes:
+      - ./test_data:/app/test_data
+      - ./results:/app/results
+      - ./data:/app/data
+    environment:
+      - CUDA_VISIBLE_DEVICES=0
+      - PYTHONUNBUFFERED=1
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:7860/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: Redis for caching
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+volumes:
+  redis_data:
